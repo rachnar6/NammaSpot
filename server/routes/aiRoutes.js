@@ -1,9 +1,9 @@
 const express = require('express');
 const router = express.Router();
-const Mall = require('../models/Mall');
+const Mall = require('../models/Mall'); // Make sure this path is correct!
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
-// Initialize Gemini
+// Initialize Gemini (It will crash if your .env key is missing!)
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
 router.post('/chat', async (req, res) => {
@@ -16,12 +16,14 @@ router.post('/chat', async (req, res) => {
       name: m.name, city: m.city, available: m.availableSlots, total: m.totalSlots
     })));
 
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
+    // ⚡ Using 'flash' because it is much faster for chatbots
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
     
     const prompt = `
-      You are the AI assistant for SmartPark, a parking app in Tamil Nadu.
+      You are the AI assistant for Nammaspot, a premium smart parking app in Tamil Nadu.
       Here is the LIVE database information for our parking malls right now: ${liveDataString}.
-      Answer the user's question concisely based ONLY on this live data.
+      Answer the user's question concisely, politely, and based ONLY on this live data. 
+      Keep your answer under 3 sentences.
       User question: "${userMessage}"
     `;
 
@@ -30,6 +32,7 @@ router.post('/chat', async (req, res) => {
 
     res.json({ reply: aiResponse });
   } catch (err) {
+    console.error("Backend Gemini Error:", err);
     res.status(500).json({ error: 'AI Service currently unavailable.' });
   }
 });
